@@ -10,10 +10,14 @@ from .pinecone_client import init_pinecone, get_index
 from .llm_gemini import call_gemini
 from app.firebase_client import upload_to_firebase  # NEW IMPORT
 import os
+import logging
 from app.ingest import chunk_text, read_file
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 load_dotenv()
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 app = FastAPI(title="MediAssist RAG")
 
@@ -48,19 +52,25 @@ async def upload_documents(files: List[UploadFile] = File(...)):
     upload_dir.mkdir(exist_ok=True)
     responses = []
 
+    logger.info("Starting upload for %d file(s)", len(files))
+
     for file in files:
         file_path = upload_dir / file.filename
+        logger.info("Processing upload: %s", file.filename)
         try:
             # Save file temporarily
             with open(file_path, "wb") as f:
                 content = await file.read()
                 f.write(content)
+            logger.info("Saved temporary file: %s", file_path)
 
             # 1️⃣ Upload to Firebase
             firebase_url = upload_to_firebase(str(file_path), file.filename)
+            logger.info("Uploaded %s to Firebase: %s", file.filename, firebase_url)
 
             # 2️⃣ Ingest file for embeddings
             ingest_file(str(file_path))
+            logger.info("Ingested %s into Pinecone", file.filename)
 
             # 3️⃣ Count number of chunks ingested
             text_content = read_file(str(file_path))
@@ -72,9 +82,10 @@ async def upload_documents(files: List[UploadFile] = File(...)):
                 message=f"File uploaded & indexed successfully.",
             ))
 
-            print(f"✅ Firebase URL: {firebase_url}")
+            logger.info("Finished upload: %s (%d chunks)", file.filename, num_chunks)
 
         except Exception as e:
+            logger.exception("Failed to process upload: %s", file.filename)
             raise HTTPException(status_code=500, detail=f"Error processing {file.filename}: {str(e)}")
 
     return responses
