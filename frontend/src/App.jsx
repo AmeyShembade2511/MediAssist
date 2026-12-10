@@ -4,7 +4,7 @@ import { AuthProvider } from "./auth/AuthProvider";
 import useAuth from "./auth/useAuth";
 
 import ChatPage from "./pages/ChatPage";
-import AdminDashboard from "./pages/AdminDashboard";
+import AdminDashboard from "./pages/KnowledgeHub";
 import CompareDrugs from "./pages/CompareDrugs";
 import SummarizeProtocol from "./pages/SummarizeProtocol";
 import ExplainMode from "./pages/ExplainMode";
@@ -37,7 +37,7 @@ function Navbar() {
     <nav className="navbar">
       <div className="nav-left">
         <Link to="/">💬 Chat</Link>
-        <Link to="/admin">📚 Admin</Link>
+        <Link to="/admin">📚 Knowledge Hub</Link>
         <Link to="/compare">⚖️ Compare</Link>
         <Link to="/summarize">📄 Summarize</Link>
         <Link to="/explain">💡 Explain</Link>

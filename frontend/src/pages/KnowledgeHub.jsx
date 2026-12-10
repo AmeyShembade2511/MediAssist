@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { uploadFiles } from "../api";
 
-export default function AdminDashboard() {
+export default function KnowledgeHub() {
   const [files, setFiles] = useState([]);
   const [uploaded, setUploaded] = useState([]);
   const [tag, setTag] = useState("guideline");
@@ -25,7 +25,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="admin-dashboard">
-      <h2 className="admin-title">📚 Admin Dashboard</h2>
+      <h2 className="admin-title">📚 Knowledge Hub</h2>
 
       <div className="upload-section">
         <input

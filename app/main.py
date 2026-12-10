@@ -8,6 +8,7 @@ from .embeddings import embed_texts
 from .retriever import retrieve
 from .pinecone_client import init_pinecone, get_index
 from .llm_gemini import call_gemini
+from app.firebase_client import upload_to_firebase  # NEW IMPORT
 import os
 from app.ingest import chunk_text, read_file
 from fastapi.middleware.cors import CORSMiddleware
@@ -38,11 +39,13 @@ def startup_event():
 @app.post("/upload", response_model=List[UploadResponse])
 async def upload_documents(files: List[UploadFile] = File(...)):
     """
-    Upload multiple .txt, .docx, or .pdf files and ingest them into Pinecone.
+    Upload multiple .txt, .docx, or .pdf files:
+      1️⃣ Save temporarily
+      2️⃣ Upload to Firebase
+      3️⃣ Ingest into Pinecone
     """
     upload_dir = Path("data")
     upload_dir.mkdir(exist_ok=True)
-    
     responses = []
 
     for file in files:
@@ -53,18 +56,23 @@ async def upload_documents(files: List[UploadFile] = File(...)):
                 content = await file.read()
                 f.write(content)
 
-            # Ingest file
+            # 1️⃣ Upload to Firebase
+            firebase_url = upload_to_firebase(str(file_path), file.filename)
+
+            # 2️⃣ Ingest file for embeddings
             ingest_file(str(file_path))
 
-            # Count number of chunks ingested
+            # 3️⃣ Count number of chunks ingested
             text_content = read_file(str(file_path))
             num_chunks = len(chunk_text(text_content))
 
             responses.append(UploadResponse(
                 filename=file.filename,
                 chunks_uploaded=num_chunks,
-                message="File successfully ingested."
+                message=f"File uploaded & indexed successfully.",
             ))
+
+            print(f"✅ Firebase URL: {firebase_url}")
 
         except Exception as e:
             raise HTTPException(status_code=500, detail=f"Error processing {file.filename}: {str(e)}")
